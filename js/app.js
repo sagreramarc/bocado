@@ -52,10 +52,14 @@ function go(tab) {
 function render() {
   ({ diary: renderDiary, progress: renderProgress, settings: renderSettings })[ui.tab]();
   $("#avatar").textContent = (state.profile?.name || "B").trim().charAt(0).toUpperCase();
+  const h = new Date().getHours();
+  const saludo = h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
+  $("#hello").textContent = state.profile?.name ? `${saludo}, ${state.profile.name}` : saludo;
 }
 
 $("#fab").onclick = () => openAdd(defaultMeal());
 $("#openSearch").onclick = () => openAdd(defaultMeal());
+$("#openScan").onclick = () => { ui.meal = defaultMeal(); openBarcode(); };
 
 // ================= DIARIO =================
 function renderDiary() {

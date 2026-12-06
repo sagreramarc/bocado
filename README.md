@@ -1,6 +1,6 @@
 # 🍽️ Bocado
 
-Contador de calorías y macronutrientes, al estilo de Fitia o MyFitnessPal, con diseño Material 3 inspirado en Gmail.
+Contador de calorías y macronutrientes, al estilo de Fitia o MyFitnessPal, con un diseño oscuro y deportivo inspirado en las apps de gimnasio.
 Es un prototipo: una PWA sin servidor ni proceso de compilación. Se instala en el móvil y todos los datos se guardan en el dispositivo.
 
 ## Funciones
@@ -14,7 +14,7 @@ Es un prototipo: una PWA sin servidor ni proceso de compilación. Se instala en 
 - **Crear alimentos propios**, recientes y edición o borrado con "deshacer".
 - **Objetivos automáticos** con Mifflin-St Jeor según sexo, edad, altura, peso, actividad y objetivo.
 - **Progreso**: calorías de los últimos 7 días, medias, racha y evolución del peso.
-- **Agua**, exportar e importar datos, modo oscuro automático y uso sin conexión.
+- **Agua**, exportar e importar datos y uso sin conexión.
 
 ## IA: Gemini (capa gratuita de Google)
 
@@ -42,7 +42,7 @@ La cámara necesita **HTTPS** o `localhost`. Para probarla en el móvil, activa 
 
 ```
 index.html            Shell de la app
-css/styles.css        Tema Material 3 (claro y oscuro)
+css/styles.css        Tema oscuro deportivo
 js/app.js             Vistas: diario, añadir, detalle, IA, progreso, ajustes
 js/store.js           Estado, localStorage y cálculo de objetivos
 js/foods.js           Base de alimentos y búsqueda sin tildes
