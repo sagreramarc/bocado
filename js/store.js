@@ -1,0 +1,101 @@
+// Estado persistente en localStorage (todo se queda en el dispositivo).
+const KEY = "bocado:v1";
+
+export const MEALS = [
+  { id: "breakfast", name: "Desayuno", icon: "bakery_dining", color: "#fbbc04" },
+  { id: "lunch", name: "Comida", icon: "lunch_dining", color: "#34a853" },
+  { id: "snack", name: "Merienda", icon: "nutrition", color: "#ea4335" },
+  { id: "dinner", name: "Cena", icon: "dinner_dining", color: "#4285f4" },
+];
+
+const DEFAULT = {
+  profile: null, // { name, sex, age, height, weight, activity, goal }
+  goals: { kcal: 2000, p: 120, c: 225, f: 67, water: 8 },
+  autoGoals: true,
+  days: {},
+  custom: [],
+  recent: [],
+  weights: [],
+  ai: { key: "", model: "gemini-2.5-flash" },
+};
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s) return { ...structuredClone(DEFAULT), ...s, ai: { ...DEFAULT.ai, ...(s.ai || {}) } };
+  } catch {}
+  return structuredClone(DEFAULT);
+}
+
+export const state = load();
+export const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+export const dayKey = (d = new Date()) => {
+  const x = new Date(d);
+  x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
+  return x.toISOString().slice(0, 10);
+};
+
+export function getDay(key) {
+  if (!state.days[key]) state.days[key] = { entries: [], water: 0 };
+  return state.days[key];
+}
+
+// Nutrientes de una entrada (los valores del alimento van por 100 g).
+export function nutrients(food, grams) {
+  const k = grams / 100;
+  return { kcal: food.kcal * k, p: food.p * k, c: food.c * k, f: food.f * k };
+}
+
+export function totals(entries) {
+  return entries.reduce(
+    (t, e) => {
+      const n = nutrients(e.food, e.grams);
+      t.kcal += n.kcal; t.p += n.p; t.c += n.c; t.f += n.f;
+      return t;
+    },
+    { kcal: 0, p: 0, c: 0, f: 0 }
+  );
+}
+
+export function addEntry(key, meal, food, grams) {
+  const snap = { ...food };
+  delete snap.score;
+  const e = { id: uid(), meal, grams, food: snap, at: Date.now() };
+  getDay(key).entries.push(e);
+  pushRecent(snap);
+  save();
+  return e;
+}
+
+function pushRecent(food) {
+  const sig = food.id || food.code || food.name;
+  state.recent = [food, ...state.recent.filter((r) => (r.id || r.code || r.name) !== sig)].slice(0, 30);
+}
+
+// Objetivos con Mifflin-St Jeor + reparto de macros.
+export const ACTIVITY = [
+  { v: 1.2, t: "Sedentario" },
+  { v: 1.375, t: "Ligero (1-3 días/sem)" },
+  { v: 1.55, t: "Moderado (3-5 días/sem)" },
+  { v: 1.725, t: "Alto (6-7 días/sem)" },
+  { v: 1.9, t: "Muy alto (2 veces/día)" },
+];
+export const GOALS = [
+  { v: "lose", t: "Perder grasa", mult: 0.8 },
+  { v: "keep", t: "Mantener", mult: 1 },
+  { v: "gain", t: "Ganar músculo", mult: 1.1 },
+];
+
+export function computeGoals(p) {
+  const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === "m" ? 5 : -161);
+  const tdee = bmr * p.activity;
+  const g = GOALS.find((x) => x.v === p.goal) || GOALS[1];
+  const kcal = Math.round((tdee * g.mult) / 10) * 10;
+  const prot = Math.round(p.weight * (p.goal === "keep" ? 1.8 : 2));
+  const fat = Math.round((kcal * 0.27) / 9);
+  const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
+  return { kcal, p: prot, c: carb, f: fat, water: state.goals.water || 8, bmr: Math.round(bmr), tdee: Math.round(tdee) };
+}

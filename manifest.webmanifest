@@ -1,0 +1,14 @@
+{
+  "name": "Bocado · Calorías y macros",
+  "short_name": "Bocado",
+  "description": "Cuenta calorías y macros con código de barras y escaneo por IA.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#f6f8fc",
+  "lang": "es",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

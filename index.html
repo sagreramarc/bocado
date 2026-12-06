@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f8fc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#1b1b1f" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="Bocado: cuenta calorías y macros con código de barras y escaneo por IA." />
+  <title>Bocado</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Barra superior estilo Gmail -->
+    <header class="topbar">
+      <button class="searchbar" id="openSearch" aria-label="Buscar alimentos">
+        <span class="msr">menu</span>
+        <span class="searchbar-text">Buscar alimentos</span>
+        <span class="msr">barcode_scanner</span>
+        <span class="avatar" id="avatar">B</span>
+      </button>
+    </header>
+
+    <main id="view"></main>
+
+    <!-- FAB extendido tipo "Redactar" -->
+    <button class="fab" id="fab" aria-label="Añadir alimento">
+      <span class="msr">add</span><span class="fab-label">Añadir</span>
+    </button>
+
+    <!-- Navegación inferior Material 3 -->
+    <nav class="navbar" id="navbar">
+      <button data-tab="diary" class="active"><span class="pill"><span class="msr">menu_book</span></span><span>Diario</span></button>
+      <button data-tab="progress"><span class="pill"><span class="msr">monitoring</span></span><span>Progreso</span></button>
+      <button data-tab="settings"><span class="pill"><span class="msr">settings</span></span><span>Ajustes</span></button>
+    </nav>
+  </div>
+
+  <!-- Contenedor de hojas/diálogos -->
+  <div id="layer"></div>
+  <div id="snackbar" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

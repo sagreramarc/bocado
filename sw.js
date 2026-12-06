@@ -1,0 +1,28 @@
+// Service worker: la app funciona sin conexión (las búsquedas online e IA no).
+const CACHE = "bocado-v1";
+const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/store.js", "js/foods.js", "js/api.js", "js/scanner.js", "manifest.webmanifest", "icons/icon.svg"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET") return;
+  // APIs: siempre a la red.
+  if (/openfoodfacts|generativelanguage/.test(url.hostname)) return;
+  // Red primero para nuestros archivos (así ves los cambios), caché si no hay conexión.
+  e.respondWith(
+    fetch(e.request)
+      .then((r) => {
+        if (r.ok && (url.origin === location.origin || /fonts\.(googleapis|gstatic)|jsdelivr/.test(url.hostname))) {
+          const copy = r.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
+        return r;
+      })
+      .catch(() => caches.match(e.request))
+  );
+});
