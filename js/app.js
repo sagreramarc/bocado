@@ -738,6 +738,7 @@ function renderSettings() {
 }
 
 // ---------- arranque ----------
+window.addEventListener("scroll", () => $(".topbar").classList.toggle("scrolled", scrollY > 8), { passive: true });
 window.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   const last = layer.lastElementChild;

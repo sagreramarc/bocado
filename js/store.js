@@ -2,10 +2,10 @@
 const KEY = "bocado:v1";
 
 export const MEALS = [
-  { id: "breakfast", name: "Desayuno", icon: "bakery_dining", color: "#fbbc04" },
-  { id: "lunch", name: "Comida", icon: "lunch_dining", color: "#34a853" },
-  { id: "snack", name: "Merienda", icon: "nutrition", color: "#ea4335" },
-  { id: "dinner", name: "Cena", icon: "dinner_dining", color: "#4285f4" },
+  { id: "breakfast", name: "Desayuno", icon: "bakery_dining", color: "#ffb547" },
+  { id: "lunch", name: "Comida", icon: "lunch_dining", color: "#3ddc97" },
+  { id: "snack", name: "Merienda", icon: "nutrition", color: "#ff6fb5" },
+  { id: "dinner", name: "Cena", icon: "dinner_dining", color: "#b48cff" },
 ];
 
 const DEFAULT = {

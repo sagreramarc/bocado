@@ -1,6 +1,6 @@
 # 🍽️ Bocado
 
-Contador de calorías y macronutrientes, al estilo de Fitia o MyFitnessPal, con un diseño oscuro y deportivo inspirado en las apps de gimnasio.
+Contador de calorías y macronutrientes, al estilo de Fitia o MyFitnessPal, con el mismo estilo visual que GymLog (azul marino, cian y letra redondeada).
 Es un prototipo: una PWA sin servidor ni proceso de compilación. Se instala en el móvil y todos los datos se guardan en el dispositivo.
 
 ## Funciones
@@ -42,7 +42,7 @@ La cámara necesita **HTTPS** o `localhost`. Para probarla en el móvil, activa 
 
 ```
 index.html            Shell de la app
-css/styles.css        Tema oscuro deportivo
+css/styles.css        Tema con la paleta de GymLog
 js/app.js             Vistas: diario, añadir, detalle, IA, progreso, ajustes
 js/store.js           Estado, localStorage y cálculo de objetivos
 js/foods.js           Base de alimentos y búsqueda sin tildes

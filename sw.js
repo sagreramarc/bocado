@@ -1,5 +1,5 @@
 // Service worker: la app funciona sin conexión (las búsquedas online e IA no).
-const CACHE = "bocado-v1";
+const CACHE = "bocado-v2";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/store.js", "js/foods.js", "js/api.js", "js/scanner.js", "manifest.webmanifest", "icons/icon.svg"];
 
 self.addEventListener("install", (e) => {
