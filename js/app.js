@@ -12,7 +12,8 @@ const r0 = (n) => Math.round(n);
 const r1 = (n) => Math.round(n * 10) / 10;
 const fmt = (n) => r0(n).toLocaleString("es-ES");
 
-const ui = { tab: "diary", date: dayKey(), meal: null };
+const ui = { tab: "diary", date: dayKey(), meal: null, anim: true, prev: null, flash: new Set(), waterPop: -1 };
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function snack(msg, action, fn) {
   const sb = $("#snackbar");
@@ -43,18 +44,54 @@ const thumb = (f) => f.img ? `<span class="thumb"><img src="${esc(f.img)}" alt="
 // ---------- navegación ----------
 document.querySelectorAll("#navbar button").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
 function go(tab) {
+  if (tab === ui.tab && view.childElementCount) return;
   ui.tab = tab;
+  ui.anim = true;
+  setNavIndicator();
   document.querySelectorAll("#navbar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $("#fab").classList.toggle("hidden", tab !== "diary");
   render();
   window.scrollTo({ top: 0 });
 }
+function setNavIndicator() {
+  const tabs = [...document.querySelectorAll("#navbar button")];
+  $("#navbar").style.setProperty("--k", Math.max(0, tabs.findIndex((b) => b.dataset.tab === ui.tab)));
+}
 function render() {
   ({ diary: renderDiary, progress: renderProgress, settings: renderSettings })[ui.tab]();
+  afterRender();
   $("#avatar").textContent = (state.profile?.name || "C").trim().charAt(0).toUpperCase();
   const h = new Date().getHours();
   const saludo = h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
   $("#hello").textContent = state.profile?.name ? `${saludo}, ${state.profile.name}` : saludo;
+}
+
+// Anima lo recién pintado: entrada escalonada (solo al cambiar de pestaña o día),
+// anillo y barras desde su valor anterior, contador de calorías y destello de lo añadido.
+function afterRender() {
+  const root = view.firstElementChild;
+  if (ui.anim && root) {
+    root.classList.add("enter");
+    [...root.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 10)));
+  }
+  ui.anim = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    view.querySelectorAll("[data-to]").forEach((c) => c.setAttribute("stroke-dashoffset", c.dataset.to));
+    view.querySelectorAll("[data-w]").forEach((b) => (b.style.width = b.dataset.w + "%"));
+  }));
+  view.querySelectorAll("[data-count]").forEach((el) => countUp(el, +el.dataset.from, +el.dataset.count));
+  ui.flash.clear();
+  ui.waterPop = -1;
+}
+function countUp(el, from, to) {
+  if (reduceMotion || from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 $("#fab").onclick = () => openAdd(defaultMeal());
@@ -69,12 +106,17 @@ function renderDiary() {
   const left = g.kcal - t.kcal;
   const pct = Math.min(1, t.kcal / g.kcal);
   const C = 2 * Math.PI * 60;
+  const prev = ui.prev && ui.prev.date === ui.date ? ui.prev : { pct: 0, left: g.kcal, w: {} };
+  const ringFrom = ui.anim ? 0 : prev.pct;
+  const widths = {};
 
   const macro = (k, label, color) => {
     const w = Math.min(100, (t[k] / g[k]) * 100 || 0);
+    widths[k] = w;
+    const from = ui.anim ? 0 : prev.w[k] ?? 0;
     return `<div class="macro"><div class="top"><span>${label}</span></div>
       <div class="val">${r0(t[k])} <span class="muted small">/ ${g[k]} g</span></div>
-      <div class="progress"><i style="width:${w}%;background:${color}"></i></div></div>`;
+      <div class="progress"><i style="width:${from}%;background:${color};color:${color}" data-w="${w}"></i></div></div>`;
   };
 
   view.innerHTML = `
@@ -83,7 +125,7 @@ function renderDiary() {
       <div style="margin-top:8px"><button class="btn filled" data-go="settings">Configurar</button></div></div></div>` : ""}
     <div class="date-row">
       <button class="icon-btn" data-shift="-1" aria-label="Día anterior"><span class="msr">chevron_left</span></button>
-      <div style="text-align:center"><h1>${dateLabel(ui.date)}</h1>
+      <div style="text-align:center"><h1>${dateLabel(ui.date)}${ui.date === dayKey() ? '<span class="live"></span>' : ""}</h1>
         <div class="sub">${new Date(ui.date + "T12:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</div></div>
       <button class="icon-btn" data-shift="1" aria-label="Día siguiente" ${ui.date >= dayKey() ? "disabled style='opacity:.3'" : ""}><span class="msr">chevron_right</span></button>
     </div>
@@ -93,9 +135,9 @@ function renderDiary() {
         <div class="ring ${left < 0 ? "over" : ""}">
           <svg width="140" height="140" viewBox="0 0 140 140">
             <circle class="track" cx="70" cy="70" r="60" fill="none" stroke-width="12"/>
-            <circle class="bar" cx="70" cy="70" r="60" fill="none" stroke-width="12" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/>
+            <circle class="bar" cx="70" cy="70" r="60" fill="none" stroke-width="12" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - ringFrom)}" data-to="${C * (1 - pct)}"/>
           </svg>
-          <div class="ring-center"><span class="big">${fmt(Math.abs(left))}</span><span class="lbl">${left < 0 ? "kcal de más" : "kcal restantes"}</span></div>
+          <div class="ring-center"><span class="big" data-from="${ui.anim ? 0 : Math.abs(prev.left)}" data-count="${Math.abs(left)}">${fmt(Math.abs(left))}</span><span class="lbl">${left < 0 ? "kcal de más" : "kcal restantes"}</span></div>
         </div>
         <div class="stats">
           <div class="stat"><span class="msr">flag</span><div><b>${fmt(g.kcal)}</b><span class="small">Objetivo</span></div></div>
@@ -123,7 +165,7 @@ function renderDiary() {
         </div>
         ${es.map((e) => {
           const n = nutrients(e.food, e.grams);
-          return `<button class="row" data-entry="${e.id}">${thumb(e.food)}
+          return `<button class="row ${ui.flash.has(e.id) ? "flash" : ""}" data-entry="${e.id}">${thumb(e.food)}
             <div class="grow"><div class="name">${esc(e.food.name)}</div>
             <div class="meta">${portionText(e.food, e.grams)}${e.food.brand ? " · " + esc(e.food.brand) : ""}</div></div>
             <span class="kcal">${fmt(n.kcal)}</span></button>`;
@@ -135,12 +177,13 @@ function renderDiary() {
       <div class="card-title"><h2>Agua</h2><span class="muted">${day.water * 250} ml / ${g.water * 250} ml</span></div>
       <div class="water">
         ${Array.from({ length: Math.max(g.water, day.water) }, (_, i) =>
-          `<button class="glass ${i < day.water ? "on" : ""}" data-water="${i}" aria-label="Vaso ${i + 1}"><span class="msr fill" style="font-size:18px">water_drop</span></button>`).join("")}
+          `<button class="glass ${i < day.water ? "on" : ""} ${i === ui.waterPop ? "pop" : ""}" data-water="${i}" aria-label="Vaso ${i + 1}"><span class="msr fill" style="font-size:18px">water_drop</span></button>`).join("")}
       </div>
     </section>
   </div>`;
 
-  view.querySelectorAll("[data-shift]").forEach((b) => (b.onclick = () => { ui.date = shiftDate(ui.date, +b.dataset.shift); renderDiary(); }));
+  ui.prev = { date: ui.date, pct, left, w: widths };
+  view.querySelectorAll("[data-shift]").forEach((b) => (b.onclick = () => { ui.date = shiftDate(ui.date, +b.dataset.shift); ui.anim = true; render(); }));
   view.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => openAdd(b.dataset.add)));
   view.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
   view.querySelectorAll("[data-entry]").forEach((b) => (b.onclick = () => {
@@ -150,7 +193,8 @@ function renderDiary() {
   view.querySelectorAll("[data-water]").forEach((b) => (b.onclick = () => {
     const i = +b.dataset.water;
     day.water = i < day.water ? i : i + 1;
-    save(); renderDiary();
+    if (day.water > i) ui.waterPop = i;
+    save(); render();
   }));
 }
 
@@ -163,7 +207,19 @@ function portionText(food, grams) {
 }
 
 // ================= AÑADIR (hoja de búsqueda) =================
-function closeLayer() { layer.innerHTML = ""; document.body.style.overflow = ""; }
+// Cierra con animación de salida (como las hojas de GymLog).
+function animateOut(el, done) {
+  if (!el || reduceMotion) { el?.remove(); return done?.(); }
+  el.classList.add("out");
+  setTimeout(() => { el.remove(); done?.(); }, 240);
+}
+function closeLayer() {
+  const items = [...layer.children];
+  document.body.style.overflow = "";
+  if (!items.length) return;
+  items.forEach((c) => c.classList.add("out"));
+  setTimeout(() => items.forEach((c) => c.remove()), reduceMotion ? 0 : 240);
+}
 function openSheet(html) {
   layer.innerHTML = `<div class="sheet"><div class="sheet-inner">${html}</div></div>`;
   document.body.style.overflow = "hidden";
@@ -288,7 +344,7 @@ function openDialog(html) {
   const wrap = document.createElement("div");
   wrap.innerHTML = `<div class="scrim"></div><div class="dialog" role="dialog" aria-modal="true">${html}</div>`;
   layer.appendChild(wrap);
-  const close = () => wrap.remove();
+  const close = () => animateOut(wrap);
   wrap.querySelector(".scrim").onclick = close;
   return { el: wrap.querySelector(".dialog"), close };
 }
@@ -351,9 +407,10 @@ function openFood(food, { entry } = {}) {
     if (!(g > 0)) return snack("Indica una cantidad");
     if (entry) {
       entry.grams = g; entry.meal = meal; save();
+      ui.flash.add(entry.id);
       snack("Cambios guardados");
     } else {
-      addEntry(ui.date, meal, food, g);
+      ui.flash.add(addEntry(ui.date, meal, food, g).id);
       snack(`Añadido a ${MEALS.find((m) => m.id === meal).name}`);
       closeLayer();
     }
@@ -490,7 +547,7 @@ async function runAI({ url, b64, text }) {
     </div>
     <div class="sheet-foot hidden" id="foot"></div></div>`;
   layer.appendChild(el);
-  $("#x", el).onclick = () => el.remove();
+  $("#x", el).onclick = () => animateOut(el);
   const body = $("#body", el);
 
   let data;
@@ -535,12 +592,12 @@ async function runAI({ url, b64, text }) {
   const foot = $("#foot", el);
   foot.classList.remove("hidden");
   foot.innerHTML = `<button class="btn text" id="cancel">Descartar</button><button class="btn filled" id="add"><span class="msr">add</span>Añadir a ${MEALS.find((m) => m.id === meal).name}</button>`;
-  $("#cancel", el).onclick = () => el.remove();
+  $("#cancel", el).onclick = () => animateOut(el);
   $("#add", el).onclick = () => {
     let n = 0;
     data.items.forEach((it, i) => {
       if (!checked[i] || !(it.grams > 0)) return;
-      addEntry(ui.date, meal, { id: "ai" + uid(), name: it.name, emoji: it.emoji, kcal: it.kcal, p: it.p, c: it.c, f: it.f, unit: null, unitG: null, source: "ai" }, it.grams);
+      ui.flash.add(addEntry(ui.date, meal, { id: "ai" + uid(), name: it.name, emoji: it.emoji, kcal: it.kcal, p: it.p, c: it.c, f: it.f, unit: null, unitG: null, source: "ai" }, it.grams).id);
       n++;
     });
     closeLayer(); render();
@@ -568,9 +625,9 @@ function renderProgress() {
     const pts = ws.map((w, i) => [10 + (i / (ws.length - 1)) * 300, 10 + (1 - (w.kg - min) / (mx - min)) * 100]);
     const path = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
     chart = `<svg class="weight-chart" viewBox="0 0 320 120" preserveAspectRatio="none">
-      <path d="${path} L310 120 L10 120 Z" fill="var(--primary)" opacity=".1"/>
-      <path d="${path}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-      ${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--primary)" vector-effect="non-scaling-stroke"/>`).join("")}</svg>`;
+      <path class="area" d="${path} L310 120 L10 120 Z" fill="var(--primary)" opacity=".12"/>
+      <path class="draw" pathLength="1" d="${path}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      ${pts.map((p, i) => `<circle class="dot" style="--i:${i}" cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--primary)" vector-effect="non-scaling-stroke"/>`).join("")}</svg>`;
   }
   const last = ws.at(-1), first = ws[0];
 
@@ -580,7 +637,7 @@ function renderProgress() {
       <div class="card-title"><h2>Últimos 7 días</h2><span class="muted small">kcal</span></div>
       <div class="bars">
         <div class="goal-line" style="bottom:${(g.kcal / max) * 100}%"><span>Objetivo ${fmt(g.kcal)}</span></div>
-        ${data.map((d) => `<div class="b ${d.t.kcal > g.kcal * 1.05 ? "over" : ""} ${d.k === dayKey() ? "today" : ""}" title="${fmt(d.t.kcal)} kcal">
+        ${data.map((d, i) => `<div style="--i:${i}" class="b ${d.t.kcal > g.kcal * 1.05 ? "over" : ""} ${d.k === dayKey() ? "today" : ""}" title="${fmt(d.t.kcal)} kcal">
           <i style="height:${(d.t.kcal / max) * 100}%"></i></div>`).join("")}
       </div>
       <div class="bar-labels">${data.map((d) => `<span>${new Date(d.k + "T12:00").toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "")}</span>`).join("")}</div>
@@ -738,6 +795,9 @@ function renderSettings() {
 }
 
 // ---------- arranque ----------
+const splash = $("#splash");
+if (splash) setTimeout(() => splash.remove(), reduceMotion ? 0 : 2200);
+setNavIndicator();
 window.addEventListener("scroll", () => $(".topbar").classList.toggle("scrolled", scrollY > 8), { passive: true });
 window.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;

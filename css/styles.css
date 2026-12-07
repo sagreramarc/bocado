@@ -548,3 +548,125 @@ body {
 #snackbar button { color: var(--primary); }
 .meal-head .grow .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi b { font-size: 26px; white-space: nowrap; }
+
+/* =====================================================
+   Animaciones al estilo GymLog
+   ===================================================== */
+:root { --ok: cubic-bezier(.2,.8,.2,1); --sp: cubic-bezier(.34,1.56,.64,1); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes sheetIn { from { opacity: 0; transform: translateY(28px); } }
+@keyframes sheetOut { to { opacity: 0; transform: translateY(60px) scale(.96); } }
+@keyframes dlgIn { from { opacity: 0; transform: translateY(10px) scale(.95); } }
+@keyframes dlgOut { to { opacity: 0; transform: translateY(12px) scale(.96); } }
+@keyframes fadeOut { to { opacity: 0; } }
+@keyframes popIn { from { opacity: 0; transform: scale(.6); } }
+@keyframes bounce { 0% { transform: scale(.7); } 60% { transform: scale(1.18); } }
+@keyframes flashRow { from { background: rgba(10,180,255,.4); } }
+@keyframes ringOut { from { opacity: 1; } to { opacity: 0; transform: scale(1.7); } }
+@keyframes drawLine { from { stroke-dashoffset: 1; } }
+@keyframes growBar { from { transform: scaleY(0); } }
+@keyframes beat { 50% { opacity: .35; transform: scale(.7); } }
+@keyframes shine { 0% { background-position: 100% 0; } 60%, 100% { background-position: -50% 0; } }
+/* iconos de la barra inferior, cada uno a su manera */
+@keyframes nvLift { 35% { transform: translateY(-5px) rotate(-10deg) scale(1.1); } 65% { transform: rotate(6deg) scale(1.18); } 100% { transform: translateY(-1px) scale(1.14); } }
+@keyframes nvFlip { 45% { transform: perspective(50px) rotateX(-70deg) scale(1.1); } 100% { transform: perspective(50px) translateY(-1px) scale(1.14); } }
+@keyframes nvSpin { from { transform: rotate(-120deg) scale(.8); } to { transform: translateY(-1px) scale(1.14); } }
+/* pantalla de bienvenida */
+@keyframes spI { from { opacity: 0; transform: scale(.94) translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes spH { to { opacity: 1; } }
+@keyframes spT { from { opacity: 0; letter-spacing: .5em; } to { opacity: .9; } }
+@keyframes spR { to { transform: scaleX(1); } }
+@keyframes spO { to { opacity: 0; visibility: hidden; } }
+
+/* Entrada escalonada de las tarjetas al cambiar de pestaña o de día */
+.enter > * { animation: rise .5s var(--ok) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+.fade-in { animation: none; }
+
+/* Hojas y diálogos: suben al abrir, bajan al cerrar */
+.sheet { animation: sheetIn .4s var(--ok); }
+.sheet.out, #layer > .out.sheet { animation: sheetOut .26s var(--ok) forwards; }
+#layer > div.out > .sheet { animation: sheetOut .26s var(--ok) forwards; }
+.dialog { animation: dlgIn .3s var(--sp); }
+@media (max-width: 600px) { .dialog { animation: sheetIn .38s var(--ok); } }
+.out > .dialog { animation: dlgOut .22s var(--ok) forwards; }
+.out > .scrim { animation: fadeOut .22s var(--ok) forwards; }
+.scanner { animation: sheetIn .35s var(--ok); }
+.scanner.out { animation: fadeOut .22s ease forwards; }
+
+/* Botones que se hunden al pulsar */
+.btn, .chip, .action, .icon-btn, .glass, .seg button, .navbar button, .fab, .row, .logo { transition: transform .18s var(--sp), background .2s, box-shadow .2s, color .2s; }
+.btn:active, .chip:active, .icon-btn:active, .seg button:active { transform: scale(.96); }
+.action:active { transform: scale(.95); }
+.fab:active { transform: scale(.92); }
+.row:active { transform: scale(.985); background: var(--surface-1); }
+.glass:active { transform: scale(.9); }
+
+/* Barra inferior: indicador que se desliza con efecto muelle */
+.navbar { --k: 0; }
+.navbar::after {
+  content: ""; position: absolute; top: 6px; left: 6px; z-index: 0;
+  width: calc((100% - 12px - 8px) / 3); height: calc(100% - 12px);
+  border-radius: 20px; pointer-events: none;
+  background: linear-gradient(180deg, #0f437c, var(--primary-container));
+  border: 1px solid rgba(10,180,255,.45); box-shadow: 0 0 18px rgba(10,180,255,.25);
+  transform: translateX(calc(var(--k) * (100% + 4px)));
+  transition: transform .5s var(--sp);
+}
+.navbar button { position: relative; z-index: 1; }
+.navbar button.active { background: none; border-color: transparent; box-shadow: none; }
+.navbar button[data-tab=diary].active .msr { animation: nvLift .55s var(--sp) forwards; }
+.navbar button[data-tab=progress].active .msr { animation: nvFlip .55s var(--ok) forwards; }
+.navbar button[data-tab=settings].active .msr { animation: nvSpin .6s var(--sp) forwards; }
+
+/* Anillo y barras de macros: se llenan con suavidad (el JS fija el valor final) */
+.ring .bar { transition: stroke-dashoffset .9s var(--ok); }
+.progress > i { transition: width .9s var(--ok); }
+
+/* Alimento recién añadido o editado: destello cian */
+.row.flash { animation: flashRow .9s var(--ok); }
+.row.flash .thumb { animation: bounce .55s var(--sp); }
+
+/* Vaso de agua: rebote y onda */
+.glass { position: relative; }
+.glass.pop { animation: bounce .5s var(--sp); }
+.glass.pop::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--water); animation: ringOut .7s var(--ok) forwards; }
+
+/* Progreso: barras que crecen, línea que se dibuja, puntos que aparecen */
+.enter .bars .b i { transform-origin: bottom; animation: growBar .7s var(--sp) backwards; animation-delay: calc(.15s + var(--i, 0) * 60ms); }
+.weight-chart .draw { stroke-dasharray: 1; animation: drawLine 1.1s var(--ok) backwards .2s; }
+.weight-chart .area { animation: popIn .8s var(--ok) backwards .5s; transform-origin: bottom; }
+.weight-chart .dot { animation: popIn .4s var(--sp) backwards; animation-delay: calc(.5s + var(--i, 0) * 60ms); transform-box: fill-box; transform-origin: center; }
+.kpi { animation: rise .5s var(--ok) backwards; }
+.kpi:nth-child(2) { animation-delay: .1s; } .kpi:nth-child(3) { animation-delay: .2s; }
+
+/* Botón principal con un brillo que pasa */
+.fab, .btn.filled { background-size: 200% 100%; }
+.fab::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.45) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%; animation: shine 4s ease-in-out infinite;
+}
+.fab { position: fixed; overflow: hidden; }
+
+/* Punto "en vivo" junto al día de hoy */
+.date-row h1 .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); margin: 0 0 6px 8px; vertical-align: middle; animation: beat 1.6s ease-in-out infinite; box-shadow: 0 0 10px var(--primary); }
+
+/* IA: el resultado entra escalonado */
+.ai-item { animation: rise .45s var(--ok) backwards; }
+.ai-item:nth-child(2) { animation-delay: .06s; } .ai-item:nth-child(3) { animation-delay: .12s; } .ai-item:nth-child(4) { animation-delay: .18s; } .ai-item:nth-child(n+5) { animation-delay: .24s; }
+
+/* Pantalla de bienvenida */
+#splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none; background: var(--bg); animation: spO .35s ease 1.8s forwards; }
+#splash .sp-c { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+#splash .sp-l { position: relative; width: 96px; height: 96px; }
+#splash .sp-l::before { content: ""; position: absolute; inset: -70px; border-radius: 50%; background: radial-gradient(closest-side, rgba(10,180,255,.25), transparent); opacity: 0; animation: spH 1.2s ease-out .1s forwards; }
+#splash .sp-l svg { position: relative; width: 100%; height: 100%; opacity: 0; animation: spI .8s cubic-bezier(.22,1,.36,1) .05s forwards; }
+#splash .sp-arc { stroke-dasharray: 1; animation: drawLine 1s var(--ok) .2s backwards; }
+#splash .sp-t { font-weight: 800; font-size: 15px; letter-spacing: .32em; text-indent: .32em; text-transform: uppercase; color: var(--on-surface); opacity: 0; animation: spT .8s cubic-bezier(.22,1,.36,1) .3s forwards; }
+#splash .sp-r { width: 56px; height: 2px; border-radius: 2px; background: var(--primary); opacity: .85; transform: scaleX(0); animation: spR .9s cubic-bezier(.65,0,.35,1) .45s forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+  #splash { display: none; }
+}
