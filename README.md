@@ -1,4 +1,4 @@
-# 🍽️ Bocado
+# 🔥 Cal Counter
 
 Contador de calorías y macronutrientes, al estilo de Fitia o MyFitnessPal, con el mismo estilo visual que GymLog (azul marino, cian y letra redondeada).
 Es un prototipo: una PWA sin servidor ni proceso de compilación. Se instala en el móvil y todos los datos se guardan en el dispositivo.

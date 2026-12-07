@@ -51,7 +51,7 @@ function go(tab) {
 }
 function render() {
   ({ diary: renderDiary, progress: renderProgress, settings: renderSettings })[ui.tab]();
-  $("#avatar").textContent = (state.profile?.name || "B").trim().charAt(0).toUpperCase();
+  $("#avatar").textContent = (state.profile?.name || "C").trim().charAt(0).toUpperCase();
   const h = new Date().getHours();
   const saludo = h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
   $("#hello").textContent = state.profile?.name ? `${saludo}, ${state.profile.name}` : saludo;
@@ -79,7 +79,7 @@ function renderDiary() {
 
   view.innerHTML = `
   <div class="fade-in">
-    ${!state.profile ? `<div class="banner"><span class="msr">waving_hand</span><div><b>¡Bienvenido a Bocado!</b><br>Configura tu perfil para calcular tus calorías y macros.
+    ${!state.profile ? `<div class="banner"><span class="msr">waving_hand</span><div><b>¡Bienvenido a Cal Counter!</b><br>Configura tu perfil para calcular tus calorías y macros.
       <div style="margin-top:8px"><button class="btn filled" data-go="settings">Configurar</button></div></div></div>` : ""}
     <div class="date-row">
       <button class="icon-btn" data-shift="-1" aria-label="Día anterior"><span class="msr">chevron_left</span></button>
@@ -302,7 +302,7 @@ function openFood(food, { entry } = {}) {
     <div class="dialog-body">
       <div style="display:flex;gap:12px;align-items:center">${thumb(food)}
         <div style="min-width:0"><h2 style="margin:0">${esc(food.name)}</h2>
-        <div class="small muted">${food.brand ? esc(food.brand) + " · " : ""}${food.source === "off" ? "Open Food Facts" : food.source === "ai" ? "Estimado con IA" : food.source === "custom" ? "Mi alimento" : "Base Bocado"}</div></div>
+        <div class="small muted">${food.brand ? esc(food.brand) + " · " : ""}${food.source === "off" ? "Open Food Facts" : food.source === "ai" ? "Estimado con IA" : food.source === "custom" ? "Mi alimento" : "Base Cal Counter"}</div></div>
       </div>
       <div class="nut-grid" id="nut"></div>
       <div class="grid2">
@@ -450,7 +450,7 @@ function openBarcode() {
 function openAI({ text } = {}) {
   if (!state.ai.key) {
     const { el, close } = openDialog(`<div class="dialog-body"><h2><span class="gem">Escáner con IA</span></h2>
-      <p>Para analizar fotos de comida, Bocado usa <b>Gemini</b> de Google con tu propia clave gratuita.</p>
+      <p>Para analizar fotos de comida, Cal Counter usa <b>Gemini</b> de Google con tu propia clave gratuita.</p>
       <ol class="muted" style="padding-left:18px">
         <li>Entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li>
         <li>Pulsa <b>Create API key</b> y cópiala</li>
@@ -672,7 +672,7 @@ function renderSettings() {
         <button class="btn text danger" id="wipe"><span class="msr">delete_forever</span>Borrar todo</button>
       </div>
     </section>
-    <p class="small muted" style="text-align:center">Bocado v0.1 · Datos de productos: Open Food Facts (ODbL)</p>
+    <p class="small muted" style="text-align:center">Cal Counter v0.1 · Datos de productos: Open Food Facts (ODbL)</p>
   </div>`;
 
   let sex = p.sex;
@@ -714,7 +714,7 @@ function renderSettings() {
     const { ai, ...data } = state; // la clave de API no se exporta
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = `bocado-${dayKey()}.json`;
+    a.download = `cal-counter-${dayKey()}.json`;
     a.click();
   };
   $("#imp").onclick = () => {

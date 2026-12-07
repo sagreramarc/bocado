@@ -1,6 +1,6 @@
 {
-  "name": "Bocado · Calorías y macros",
-  "short_name": "Bocado",
+  "name": "Cal Counter · Calorías y macros",
+  "short_name": "Cal Counter",
   "description": "Cuenta calorías y macros con código de barras y escaneo por IA.",
   "start_url": "./",
   "scope": "./",
