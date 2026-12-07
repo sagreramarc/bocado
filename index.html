@@ -15,17 +15,25 @@
 <body>
   <!-- Pantalla de bienvenida -->
   <div id="splash" aria-hidden="true"><div class="sp-c">
-    <div class="sp-l"><svg viewBox="0 0 512 512"><defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2cc6ff"/><stop offset="1" stop-color="#078fd0"/></linearGradient></defs>
-      <circle cx="256" cy="268" r="150" fill="none" stroke="#172338" stroke-width="44"/>
-      <path class="sp-arc" pathLength="1" d="M256 118a150 150 0 1 1-130 75" fill="none" stroke="url(#spg)" stroke-width="44" stroke-linecap="round"/>
-      <path d="M256 196v144M216 230v76M296 230v76" stroke="#eef3fa" stroke-width="26" stroke-linecap="round"/></svg></div>
+    <div class="sp-l"><svg viewBox="40 46 432 432"><defs>
+      <linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fd6ff"/><stop offset="1" stop-color="#078fd0"/></linearGradient>
+      <linearGradient id="spf" x1=".25" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#ff8f7f"/><stop offset=".55" stop-color="#ff6b5e"/><stop offset="1" stop-color="#d9433a"/></linearGradient>
+      <linearGradient id="spl" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#22b877"/><stop offset="1" stop-color="#5ff0b0"/></linearGradient></defs>
+      <circle cx="256" cy="262" r="176" fill="none" stroke="#172338" stroke-width="30"/>
+      <circle class="sp-arc" pathLength="1" cx="256" cy="262" r="176" fill="none" stroke="url(#spg)" stroke-width="30" stroke-linecap="round" stroke-dasharray=".75 1" transform="rotate(-90 256 262)"/>
+      <g class="sp-fruit" transform="translate(256 270) scale(.62) translate(-256 -300)">
+        <path d="M254 176c0-34 8-60 26-82" fill="none" stroke="#8a5a3a" stroke-width="20" stroke-linecap="round"/>
+        <path d="M268 132c24-46 74-62 122-48-18 44-70 66-122 48z" fill="url(#spl)"/>
+        <path d="M256 180c-34-22-104-30-142 24-40 58-26 152 18 212 32 44 74 58 124 36 50 22 92 8 124-36 44-60 58-154 18-212-38-54-108-46-142-24z" fill="url(#spf)"/>
+        <ellipse cx="176" cy="262" rx="26" ry="58" transform="rotate(-18 176 262)" fill="#fff" opacity=".35"/>
+      </g></svg></div>
     <div class="sp-t">Cal Counter</div><div class="sp-r"></div>
   </div></div>
   <div id="app">
     <!-- Cabecera -->
     <header class="topbar">
       <div class="brand">
-        <span class="logo">C</span>
+        <img class="logo" src="icons/icon.svg" alt="" width="38" height="38" />
         <div><div class="wordmark">Cal Counter</div><div class="hello" id="hello">Vamos a por ello</div></div>
       </div>
       <button class="icon-btn" id="openSearch" aria-label="Buscar alimentos"><span class="msr">search</span></button>

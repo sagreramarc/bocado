@@ -46,8 +46,8 @@ export async function searchOFF(q, signal) {
 // ---------------- Gemini ----------------
 
 export const AI_MODELS = [
-  { v: "gemini-2.5-flash", t: "Gemini 2.5 Flash (recomendado)" },
-  { v: "gemini-2.5-flash-lite", t: "Gemini 2.5 Flash-Lite (más cuota gratis)" },
+  { v: "gemini-3.5-flash-lite", t: "Gemini 3.5 Flash-Lite (recomendado)" },
+  { v: "gemini-3.5-flash", t: "Gemini 3.5 Flash (más preciso, menos cuota)" },
 ];
 
 const SCHEMA = {
@@ -98,14 +98,14 @@ export async function analyzeFood({ key, model, imageB64, text }) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     const msg = j.error?.message || r.statusText;
-    if (r.status === 429) throw new Error("Has llegado al límite gratuito de Gemini por ahora. Prueba en un minuto o cambia a Flash-Lite.");
+    if (r.status === 429) throw new Error("Has llegado al límite gratuito de Gemini por ahora. Prueba en un minuto o vuelve a intentarlo más tarde.");
     if (r.status === 400 && /API key/i.test(msg)) throw new Error("La clave de Gemini no es válida.");
     if (r.status === 404) throw new Error(`El modelo "${model}" no existe o no está disponible. Cámbialo en Ajustes.`);
     throw new Error("Gemini: " + msg);
   }
   const txt = j.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
   let data;
-  try { data = JSON.parse(txt); } catch { throw new Error("La IA devolvió una respuesta que no se pudo leer."); }
+  try { data = JSON.parse(txt.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "")); } catch { throw new Error("La IA devolvió una respuesta que no se pudo leer."); }
   data.items = (data.items || []).map((it) => ({
     name: it.name,
     emoji: it.emoji || "🍽️",

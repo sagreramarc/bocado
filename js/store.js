@@ -16,13 +16,18 @@ const DEFAULT = {
   custom: [],
   recent: [],
   weights: [],
-  ai: { key: "", model: "gemini-2.5-flash" },
+  ai: { key: "", model: "gemini-3.5-flash-lite" },
 };
 
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s) return { ...structuredClone(DEFAULT), ...s, ai: { ...DEFAULT.ai, ...(s.ai || {}) } };
+    if (s) {
+      const st = { ...structuredClone(DEFAULT), ...s, ai: { ...DEFAULT.ai, ...(s.ai || {}) } };
+      // Los modelos 2.x ya no funcionan: pasa a quien los tuviera guardados al modelo actual.
+      if (/^gemini-(1|2)\./.test(st.ai.model || "")) st.ai.model = DEFAULT.ai.model;
+      return st;
+    }
   } catch {}
   return structuredClone(DEFAULT);
 }

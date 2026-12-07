@@ -21,7 +21,7 @@ Es un prototipo: una PWA sin servidor ni proceso de compilación. Se instala en 
 1. Crea una clave gratis en <https://aistudio.google.com/apikey>.
 2. En la app, ve a **Ajustes → IA · Gemini**, pégala y pulsa **Probar**.
 
-- Modelo por defecto: `gemini-2.5-flash`. Si te quedas sin cuota, cambia a `gemini-2.5-flash-lite`, que tiene más peticiones gratis al día. También puedes escribir cualquier otro modelo.
+- Modelo por defecto: `gemini-3.5-flash-lite`, rápido y con la cuota gratuita más amplia. En Ajustes puedes cambiar a `gemini-3.5-flash` (más preciso) o escribir cualquier otro modelo.
 - La IA **solo se llama cuando pulsas** "Escanear con IA" o "Calcular con Gemini". Nunca funciona en segundo plano.
 - La foto se reduce a 1024 px antes de enviarla, así gasta menos tokens y responde más rápido.
 - La respuesta llega en JSON estructurado (`responseSchema`), así que no hay que interpretar texto libre.
