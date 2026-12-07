@@ -2,6 +2,8 @@ import { FOODS, searchLocal } from "./foods.js";
 import { state, save, uid, dayKey, getDay, nutrients, totals, addEntry, MEALS, ACTIVITY, GOALS, computeGoals } from "./store.js";
 import { lookupBarcode, searchOFF, analyzeFood, imageToB64, AI_MODELS } from "./api.js";
 import { startScanner } from "./scanner.js";
+import { hydrateIcons } from "./icons.js";
+import { enhanceSelects } from "./controls.js";
 
 // ---------- utilidades ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -524,14 +526,67 @@ function openAI({ text } = {}) {
     return;
   }
   if (text) return runAI({ text });
+  openCamera();
+}
+
+// Cámara propia de la app para hacer la foto del plato (sin abrir la del sistema).
+function pickFromGallery(onDone) {
   const inp = document.createElement("input");
-  inp.type = "file"; inp.accept = "image/*"; inp.capture = "environment";
+  inp.type = "file"; inp.accept = "image/*";
   inp.onchange = async () => {
     const file = inp.files?.[0];
     if (!file) return;
-    try { runAI(await imageToB64(file)); } catch (e) { snack(e.message); }
+    try { onDone(await imageToB64(file)); } catch (e) { snack(e.message); }
   };
   inp.click();
+}
+function openCamera() {
+  const wrap = document.createElement("div");
+  wrap.className = "scanner camera";
+  wrap.innerHTML = `
+    <video playsinline muted autoplay></video>
+    <div class="cam-frame"><i></i><i></i><i></i><i></i></div>
+    <div class="top"><button class="icon-btn" id="x" aria-label="Cerrar"><span class="msr">close</span></button><h2>Foto del plato</h2>
+      <span class="ai-chip"><span class="msr">auto_awesome</span>IA</span></div>
+    <div class="bottom">
+      <p id="msg">Encuadra todo el plato desde arriba</p>
+      <div class="cam-bar">
+        <button class="cam-side" id="gal" aria-label="Elegir de la galería"><span class="msr">image</span></button>
+        <button class="shutter" id="shot" aria-label="Hacer foto"><i></i></button>
+        <button class="cam-side" id="flip" aria-label="Cambiar de cámara"><span class="msr">flip</span></button>
+      </div>
+    </div>`;
+  layer.appendChild(wrap);
+  const video = $("video", wrap);
+  let stream = null, facing = "environment";
+  const stop = () => stream?.getTracks().forEach((t) => t.stop());
+  const close = () => { stop(); animateOut(wrap); };
+  const start = async () => {
+    stop();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+      video.srcObject = stream;
+      await video.play();
+    } catch (e) {
+      $("#msg", wrap).textContent = e?.name === "NotAllowedError" ? "Permiso de cámara denegado. Elige una foto de la galería." : "No se pudo abrir la cámara. Elige una foto de la galería.";
+      $("#shot", wrap).disabled = true;
+    }
+  };
+  $("#x", wrap).onclick = close;
+  $("#flip", wrap).onclick = () => { facing = facing === "environment" ? "user" : "environment"; start(); };
+  $("#gal", wrap).onclick = () => pickFromGallery((img) => { close(); runAI(img); });
+  $("#shot", wrap).onclick = () => {
+    if (!video.videoWidth) return;
+    const s = Math.min(1, 1024 / Math.max(video.videoWidth, video.videoHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(video.videoWidth * s); c.height = Math.round(video.videoHeight * s);
+    c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", 0.82);
+    wrap.classList.add("snap");
+    navigator.vibrate?.(30);
+    setTimeout(() => { close(); runAI({ url, b64: url.split(",")[1] }); }, 180);
+  };
+  start();
 }
 
 async function runAI({ url, b64, text }) {
@@ -578,7 +633,7 @@ async function runAI({ url, b64, text }) {
     <h2 style="margin:16px 4px 0;font-size:20px">${esc(data.dish || "Tu plato")}</h2>
     <div class="nut-grid" id="tot"></div>
     <div class="list">${data.items.map((it, i) => `
-      <div class="ai-item"><input type="checkbox" checked data-ck="${i}" aria-label="Incluir ${esc(it.name)}">
+      <div class="ai-item"><input type="checkbox" class="check" checked data-ck="${i}" aria-label="Incluir ${esc(it.name)}">
         <div style="min-width:0"><div class="name">${esc(it.emoji)} ${esc(it.name)}<span class="conf">${esc(it.confidence)}</span></div>
           <div class="meta small muted" id="m${i}"></div></div>
         <label style="display:flex;align-items:center;gap:4px"><input type="number" inputmode="decimal" value="${it.grams}" data-g="${i}"> g</label></div>`).join("")}</div>
@@ -637,7 +692,7 @@ function renderProgress() {
       <div class="card-title"><h2>Últimos 7 días</h2><span class="muted small">kcal</span></div>
       <div class="bars">
         <div class="goal-line" style="bottom:${(g.kcal / max) * 100}%"><span>Objetivo ${fmt(g.kcal)}</span></div>
-        ${data.map((d, i) => `<div style="--i:${i}" class="b ${d.t.kcal > g.kcal * 1.05 ? "over" : ""} ${d.k === dayKey() ? "today" : ""}" title="${fmt(d.t.kcal)} kcal">
+        ${data.map((d, i) => `<div style="--i:${i}" class="b ${d.t.kcal > g.kcal * 1.05 ? "over" : ""} ${d.k === dayKey() ? "today" : ""}">
           <i style="height:${(d.t.kcal / max) * 100}%"></i></div>`).join("")}
       </div>
       <div class="bar-labels">${data.map((d) => `<span>${new Date(d.k + "T12:00").toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "")}</span>`).join("")}</div>
@@ -695,7 +750,7 @@ function renderSettings() {
 
     <form id="gf" class="card">
       <div class="card-title"><h2>Objetivos diarios</h2>
-        <label class="small muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="auto" ${state.autoGoals ? "checked" : ""}> Automático</label></div>
+        <label class="small muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="switch" id="auto" ${state.autoGoals ? "checked" : ""}> Automático</label></div>
       ${state.profile && g.tdee ? `<p class="small muted" style="margin-top:0">Metabolismo basal ${fmt(g.bmr)} kcal · Gasto diario ${fmt(g.tdee)} kcal</p>` : ""}
       <div class="grid2">
         <div class="field"><label>Calorías</label><input id="gk" type="number" value="${g.kcal}" ${state.autoGoals ? "disabled" : ""}></div>
@@ -795,6 +850,11 @@ function renderSettings() {
 }
 
 // ---------- arranque ----------
+hydrateIcons(document);
+enhanceSelects(document);
+new MutationObserver((muts) => {
+  for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) { hydrateIcons(n); enhanceSelects(n); } });
+}).observe(document.body, { childList: true, subtree: true });
 const splash = $("#splash");
 if (splash) setTimeout(() => splash.remove(), reduceMotion ? 0 : 2200);
 setNavIndicator();

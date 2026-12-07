@@ -1,6 +1,6 @@
 // Service worker: la app funciona sin conexión (las búsquedas online e IA no).
-const CACHE = "calcounter-v4";
-const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/store.js", "js/foods.js", "js/api.js", "js/scanner.js", "manifest.webmanifest", "icons/icon.svg"];
+const CACHE = "calcounter-v5";
+const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/store.js", "js/foods.js", "js/api.js", "js/scanner.js", "js/icons.js", "js/controls.js", "fonts/nunito-latin.woff2", "manifest.webmanifest", "icons/icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -17,7 +17,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     fetch(e.request)
       .then((r) => {
-        if (r.ok && (url.origin === location.origin || /fonts\.(googleapis|gstatic)|jsdelivr/.test(url.hostname))) {
+        if (r.ok && (url.origin === location.origin || /jsdelivr/.test(url.hostname))) {
           const copy = r.clone();
           caches.open(CACHE).then((c) => c.put(e.request, copy));
         }

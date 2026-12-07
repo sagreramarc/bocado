@@ -48,6 +48,9 @@ js/store.js           Estado, localStorage y cálculo de objetivos
 js/foods.js           Base de alimentos y búsqueda sin tildes
 js/api.js             Open Food Facts y Gemini
 js/scanner.js         Lector de códigos de barras
+js/icons.js           Iconos propios en SVG
+js/controls.js        Selector propio (sustituye a los desplegables del sistema)
+fonts/                Fuente Nunito incluida (sin Google Fonts)
 sw.js                 Service worker (uso sin conexión)
 ```
 
