@@ -1,5 +1,5 @@
 import { FOODS, searchLocal } from "./foods.js";
-import { state, save, uid, dayKey, getDay, nutrients, totals, addEntry, addFixed, applyFixed, MEALS, ACTIVITY, GOALS, computeGoals } from "./store.js";
+import { state, save, uid, dayKey, getDay, nutrients, totals, addEntry, addFixed, applyFixed, WEEKDAYS, ALL_DAYS, fixedDays, daysLabel, MEALS, ACTIVITY, GOALS, computeGoals } from "./store.js";
 import { lookupBarcode, searchOFF, analyzeFood, imageToB64, AI_MODELS } from "./api.js";
 import { startScanner } from "./scanner.js";
 import { hydrateIcons } from "./icons.js";
@@ -41,6 +41,17 @@ function dateLabel(key) {
 }
 const shiftDate = (key, n) => { const d = new Date(key + "T12:00"); d.setDate(d.getDate() + n); return dayKey(d); };
 
+// Selector de días de la semana (L M X J V S D). Nunca deja los 7 apagados.
+const dayPicker = (days) => `<div class="days" role="group" aria-label="Días de la semana">${WEEKDAYS.map((w) =>
+  `<button type="button" data-wd="${w.v}" class="${days.includes(w.v) ? "on" : ""}" aria-label="${w.t}" aria-pressed="${days.includes(w.v)}">${w.s}</button>`).join("")}</div>`;
+function wireDays(root, days, onChange) {
+  root.querySelectorAll("[data-wd]").forEach((b) => (b.onclick = () => {
+    const v = +b.dataset.wd, i = days.indexOf(v);
+    if (i >= 0) { if (days.length === 1) return snack("Elige al menos un día"); days.splice(i, 1); } else days.push(v);
+    b.classList.toggle("on", i < 0); b.setAttribute("aria-pressed", i < 0);
+    onChange?.();
+  }));
+}
 const thumb = (f) => f.img ? `<span class="thumb"><img src="${esc(f.img)}" alt="" loading="lazy"></span>` : `<span class="thumb">${esc(f.emoji || "🍽️")}</span>`;
 
 // ---------- navegación ----------
@@ -247,7 +258,7 @@ function openAdd(meal, { fixed = false } = {}) {
       </div>
     </div>
     <div class="sheet-body">
-      ${fixed ? `<div class="banner"><span class="msr">repeat</span><div><b>Nueva comida fija</b><br>Elige el alimento que quieres que se añada solo cada día.</div></div>` : ""}
+      ${fixed ? `<div class="banner"><span class="msr">repeat</span><div><b>Nueva comida fija</b><br>Elige el alimento y los días en que quieres que se añada solo.</div></div>` : ""}
       <div class="chips" id="mealChips">
         ${MEALS.map((m) => `<button class="chip ${m.id === meal ? "on" : ""}" data-meal="${m.id}"><span class="msr">${m.icon}</span>${m.name}</button>`).join("")}
       </div>
@@ -381,8 +392,9 @@ function openFood(food, { entry } = {}) {
         <div class="seg" id="mealSeg">${MEALS.map((m) => `<button data-m="${m.id}" class="${m.id === meal ? "on" : ""}">${m.name}</button>`).join("")}</div>
       </div>
       ${entry ? (entry.fixed && state.fixed.some((f) => f.id === entry.fixed) ? `<p class="small muted fixed-note"><span class="msr">repeat</span>Comida fija diaria · cámbiala en Ajustes</p>` : "")
-        : `<label class="repeat-row"><span class="msr">repeat</span><span class="grow"><b>Repetir cada día</b><span class="small muted">Se añadirá sola a tu diario todos los días</span></span>
-          <input type="checkbox" class="switch" id="rep" ${ui.fixedMode ? "checked" : ""}></label>`}
+        : `<label class="repeat-row"><span class="msr">repeat</span><span class="grow"><b>Repetir</b><span class="small muted">Se añadirá sola a tu diario los días que elijas</span></span>
+          <input type="checkbox" class="switch" id="rep" ${ui.fixedMode ? "checked" : ""}></label>
+        <div class="rep-days ${ui.fixedMode ? "" : "hidden"}" id="repDays">${dayPicker(ALL_DAYS)}<span class="small muted" id="repLbl">Todos los días</span></div>`}
       <p class="small muted" style="margin:0">Por 100 g: ${fmt(food.kcal)} kcal · P ${r1(food.p)} · C ${r1(food.c)} · G ${r1(food.f)}</p>
     </div>
     <div class="dialog-actions">
@@ -413,6 +425,11 @@ function openFood(food, { entry } = {}) {
     meal = b.dataset.m;
     el.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("on", x === b));
   }));
+  const repDays = [...ALL_DAYS];
+  if ($("#rep", el)) {
+    $("#rep", el).onchange = (e) => $("#repDays", el).classList.toggle("hidden", !e.target.checked);
+    wireDays($("#repDays", el), repDays, () => ($("#repLbl", el).textContent = daysLabel(repDays)));
+  }
   $("#cancel", el).onclick = close;
   $("#ok", el).onclick = () => {
     const g = grams();
@@ -422,15 +439,16 @@ function openFood(food, { entry } = {}) {
       ui.flash.add(entry.id);
       snack("Cambios guardados");
     } else if ($("#rep", el)?.checked) {
-      const f = addFixed(meal, food, g);
+      const f = addFixed(meal, food, g, repDays);
       const today = dayKey();
-      // Si lo añades hoy, cuenta como la comida fija de hoy (no se duplica).
-      if (!ui.fixedMode || ui.date === today) {
+      if (ui.fixedMode) applyFixed(today); // desde Ajustes: hoy solo si toca hoy
+      else {
+        // Lo has añadido a mano: cuenta como la comida fija de ese día (no se duplica).
         const e = addEntry(ui.date, meal, food, g, ui.date === today ? { fixed: f.id } : {});
         if (ui.date === today) (getDay(today).fixedDone ||= []).push(f.id);
         ui.flash.add(e.id); save();
       }
-      snack(`${food.name}: se añadirá cada día a ${MEALS.find((m) => m.id === meal).name}`);
+      snack(`${food.name} se añadirá a ${MEALS.find((m) => m.id === meal).name}: ${daysLabel(repDays).toLowerCase()}`);
       closeLayer();
     } else {
       ui.flash.add(addEntry(ui.date, meal, food, g).id);
@@ -760,6 +778,7 @@ function renderProgress() {
 function openFixed(f) {
   if (!f) return;
   let meal = f.meal;
+  const days = [...fixedDays(f)];
   const { el, close } = openDialog(`
     <div class="dialog-body">
       <div style="display:flex;gap:12px;align-items:center">${thumb(f.food)}
@@ -767,28 +786,30 @@ function openFixed(f) {
       <div class="field"><label>Cantidad (g)</label><input id="fg" type="number" inputmode="decimal" min="0" step="any" value="${r1(f.grams)}"></div>
       <div class="field"><label>Comida</label>
         <div class="seg">${MEALS.map((m) => `<button data-m="${m.id}" class="${m.id === meal ? "on" : ""}">${m.name}</button>`).join("")}</div></div>
+      <div class="field"><label>Días</label><div class="rep-days" id="fdays">${dayPicker(days)}<span class="small muted" id="fdl">${daysLabel(days)}</span></div></div>
       <p class="small muted" style="margin:0" id="fk"></p>
     </div>
     <div class="dialog-actions">
       <button class="btn text danger" id="del"><span class="msr">delete</span>Quitar</button><span style="flex:1"></span>
       <button class="btn text" id="cancel">Cancelar</button><button class="btn filled" id="ok">Guardar</button>
     </div>`);
-  const fk = () => ($("#fk", el).textContent = `${fmt(nutrients(f.food, parseFloat($("#fg", el).value) || 0).kcal)} kcal cada día`);
+  const fk = () => ($("#fk", el).textContent = `${fmt(nutrients(f.food, parseFloat($("#fg", el).value) || 0).kcal)} kcal cada vez`);
   $("#fg", el).oninput = fk; fk();
   el.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { meal = b.dataset.m; el.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  wireDays($("#fdays", el), days, () => ($("#fdl", el).textContent = daysLabel(days)));
   const todayEntry = () => getDay(dayKey()).entries.find((e) => e.fixed === f.id);
   $("#cancel", el).onclick = close;
   $("#ok", el).onclick = () => {
     const g = parseFloat($("#fg", el).value) || 0;
     if (!(g > 0)) return snack("Indica una cantidad");
-    f.grams = g; f.meal = meal;
+    f.grams = g; f.meal = meal; f.days = [...days];
     const e = todayEntry(); if (e) { e.grams = g; e.meal = meal; }
     save(); close(); render(); snack("Comida fija actualizada");
   };
   $("#del", el).onclick = () => {
     const i = state.fixed.indexOf(f);
     state.fixed.splice(i, 1); save(); close(); render();
-    snack("Ya no se añadirá cada día", "Deshacer", () => { state.fixed.splice(i, 0, f); save(); render(); });
+    snack("Ya no se añadirá sola", "Deshacer", () => { state.fixed.splice(i, 0, f); save(); render(); });
   };
 }
 
@@ -831,11 +852,11 @@ function renderSettings() {
     </form>
 
     <section class="card">
-      <div class="card-title"><h2>Comidas fijas diarias</h2><span class="small muted">${state.fixed.length ? fmt(state.fixed.reduce((a, f) => a + nutrients(f.food, f.grams).kcal, 0)) + " kcal/día" : ""}</span></div>
-      <p class="small muted" style="margin-top:0">Lo que comes todos los días (el café del desayuno, el batido…) se añade solo a tu diario cada mañana.</p>
+      <div class="card-title"><h2>Comidas fijas diarias</h2><span class="small muted">${state.fixed.length ? state.fixed.length + (state.fixed.length === 1 ? " comida" : " comidas") : ""}</span></div>
+      <p class="small muted" style="margin-top:0">Lo que comes siempre (el café del desayuno, el batido…) se añade solo a tu diario los días que elijas.</p>
       ${state.fixed.length ? `<div class="fixed-list">${MEALS.map((m) => state.fixed.filter((f) => f.meal === m.id).map((f) =>
         `<button class="row" data-fixed="${f.id}">${thumb(f.food)}<div class="grow"><div class="name">${esc(f.food.name)}</div>
-          <div class="meta">${m.name} · ${portionText(f.food, f.grams)}</div></div><span class="kcal">${fmt(nutrients(f.food, f.grams).kcal)}</span></button>`).join("")).join("")}</div>` : ""}
+          <div class="meta">${m.name} · ${portionText(f.food, f.grams)}</div><div class="meta"><span class="msr fixed-ic">repeat</span>${daysLabel(f.days)}</div></div><span class="kcal">${fmt(nutrients(f.food, f.grams).kcal)}</span></button>`).join("")).join("")}</div>` : ""}
       <button type="button" class="btn tonal block" id="addFixed"><span class="msr">add</span>Añadir comida fija</button>
     </section>
 

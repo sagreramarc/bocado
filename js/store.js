@@ -16,7 +16,7 @@ const DEFAULT = {
   custom: [],
   recent: [],
   weights: [],
-  fixed: [], // comidas fijas diarias: { id, meal, food, grams }
+  fixed: [], // comidas fijas: { id, meal, food, grams, days: [0-6] (0 = domingo) }
   ai: { key: "", model: "gemini-3.5-flash-lite" },
 };
 
@@ -109,10 +109,26 @@ export function computeGoals(p) {
 // ---------- Comidas fijas diarias ----------
 // Se añaden solas al diario de hoy. Cada día recuerda cuáles ya puso
 // (day.fixedDone), así que si borras una entrada hoy no vuelve a aparecer.
-export function addFixed(meal, food, grams) {
+export const ALL_DAYS = [1, 2, 3, 4, 5, 6, 0];
+export const WEEKDAYS = [
+  { v: 1, s: "L", t: "Lun" }, { v: 2, s: "M", t: "Mar" }, { v: 3, s: "X", t: "Mié" }, { v: 4, s: "J", t: "Jue" },
+  { v: 5, s: "V", t: "Vie" }, { v: 6, s: "S", t: "Sáb" }, { v: 0, s: "D", t: "Dom" },
+];
+export const fixedDays = (f) => (f.days?.length ? f.days : ALL_DAYS);
+
+// "Todos los días", "De lunes a viernes", "Fines de semana" o "Lun, Mié, Vie".
+export function daysLabel(days) {
+  const d = new Set(days?.length ? days : ALL_DAYS);
+  if (d.size === 7) return "Todos los días";
+  if (d.size === 5 && [1, 2, 3, 4, 5].every((x) => d.has(x))) return "De lunes a viernes";
+  if (d.size === 2 && d.has(6) && d.has(0)) return "Fines de semana";
+  return WEEKDAYS.filter((w) => d.has(w.v)).map((w) => w.t).join(", ");
+}
+
+export function addFixed(meal, food, grams, days = ALL_DAYS) {
   const snap = { ...food };
   delete snap.score;
-  const f = { id: uid(), meal, food: snap, grams };
+  const f = { id: uid(), meal, food: snap, grams, days: [...days] };
   state.fixed.push(f);
   save();
   return f;
@@ -123,8 +139,9 @@ export function applyFixed(key) {
   const day = getDay(key);
   day.fixedDone ||= [];
   let n = 0;
+  const wd = new Date(key + "T12:00").getDay();
   for (const f of state.fixed) {
-    if (day.fixedDone.includes(f.id)) continue;
+    if (day.fixedDone.includes(f.id) || !fixedDays(f).includes(wd)) continue;
     day.entries.push({ id: uid(), meal: f.meal, grams: f.grams, food: { ...f.food }, at: Date.now(), fixed: f.id });
     day.fixedDone.push(f.id);
     n++;
