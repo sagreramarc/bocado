@@ -577,7 +577,7 @@ function openCamera() {
   $("#gal", wrap).onclick = () => pickFromGallery((img) => { close(); runAI(img); });
   $("#shot", wrap).onclick = () => {
     if (!video.videoWidth) return;
-    const s = Math.min(1, 1024 / Math.max(video.videoWidth, video.videoHeight));
+    const s = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
     const c = document.createElement("canvas");
     c.width = Math.round(video.videoWidth * s); c.height = Math.round(video.videoHeight * s);
     c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
@@ -632,6 +632,8 @@ async function runAI({ url, b64, text }) {
   body.querySelector(".empty").outerHTML = `
     <h2 style="margin:16px 4px 0;font-size:20px">${esc(data.dish || "Tu plato")}</h2>
     <div class="nut-grid" id="tot"></div>
+    <div class="small muted" style="margin:10px 4px 6px">¿La ración es más grande o más pequeña? Ajusta todo de golpe:</div>
+    <div class="chips" id="mult">${[0.75, 1, 1.25, 1.5, 2].map((m) => `<button class="chip ${m === 1 ? "on" : ""}" data-m="${m}">×${String(m).replace(".", ",")}</button>`).join("")}</div>
     <div class="list">${data.items.map((it, i) => `
       <div class="ai-item"><input type="checkbox" class="check" checked data-ck="${i}" aria-label="Incluir ${esc(it.name)}">
         <div style="min-width:0"><div class="name">${esc(it.emoji)} ${esc(it.name)}<span class="conf">${esc(it.confidence)}</span></div>
@@ -643,6 +645,13 @@ async function runAI({ url, b64, text }) {
   data.items.forEach((_, i) => meta(i));
   body.querySelectorAll("[data-ck]").forEach((c) => (c.onchange = () => { checked[+c.dataset.ck] = c.checked; paint(); }));
   body.querySelectorAll("[data-g]").forEach((g) => (g.oninput = () => { data.items[+g.dataset.g].grams = parseFloat(g.value) || 0; meta(+g.dataset.g); paint(); }));
+  const base = data.items.map((it) => it.grams);
+  body.querySelectorAll("[data-m]").forEach((btn) => (btn.onclick = () => {
+    const m = +btn.dataset.m;
+    body.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("on", x === btn));
+    data.items.forEach((it, i) => { it.grams = Math.round(base[i] * m); $(`[data-g="${i}"]`, body).value = it.grams; meta(i); });
+    paint();
+  }));
 
   const foot = $("#foot", el);
   foot.classList.remove("hidden");

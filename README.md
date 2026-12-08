@@ -23,7 +23,7 @@ Es un prototipo: una PWA sin servidor ni proceso de compilación. Se instala en 
 
 - Modelo por defecto: `gemini-3.5-flash-lite`, rápido y con la cuota gratuita más amplia. En Ajustes puedes cambiar a `gemini-3.5-flash` (más preciso) o escribir cualquier otro modelo.
 - La IA **solo se llama cuando pulsas** "Escanear con IA" o "Calcular con Gemini". Nunca funciona en segundo plano.
-- La foto se reduce a 1024 px antes de enviarla, así gasta menos tokens y responde más rápido.
+- La foto se reduce a 1280 px antes de enviarla, así gasta menos tokens y responde más rápido.
 - La respuesta llega en JSON estructurado (`responseSchema`), así que no hay que interpretar texto libre.
 - La clave se guarda solo en el `localStorage` del dispositivo y no se incluye al exportar los datos.
 

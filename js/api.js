@@ -53,38 +53,52 @@ export const AI_MODELS = [
 const SCHEMA = {
   type: "OBJECT",
   properties: {
+    scale: { type: "STRING", description: "Referencias de tamaño usadas: diámetro estimado del plato/bol, cubiertos, manos" },
     dish: { type: "STRING", description: "Nombre corto del plato en español" },
     items: {
       type: "ARRAY",
       items: {
         type: "OBJECT",
         properties: {
-          name: { type: "STRING", description: "Alimento en español" },
+          name: { type: "STRING", description: "Alimento en español, indicando cómo está cocinado" },
           emoji: { type: "STRING" },
-          grams: { type: "NUMBER", description: "Cantidad estimada en gramos" },
-          kcal_100g: { type: "NUMBER" },
+          portion: { type: "STRING", description: "Razonamiento breve del tamaño: volumen u objetos de referencia -> gramos" },
+          grams: { type: "NUMBER", description: "Peso estimado en gramos, ya cocinado y tal como se sirve" },
+          kcal_100g: { type: "NUMBER", description: "kcal por 100 g del alimento cocinado/preparado, no en crudo" },
           protein_100g: { type: "NUMBER" },
           carbs_100g: { type: "NUMBER" },
           fat_100g: { type: "NUMBER" },
           confidence: { type: "STRING", enum: ["alta", "media", "baja"] },
         },
-        required: ["name", "grams", "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "confidence"],
+        required: ["name", "portion", "grams", "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "confidence"],
+        propertyOrdering: ["name", "emoji", "portion", "grams", "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "confidence"],
       },
     },
     notes: { type: "STRING", description: "Advertencias breves, p. ej. aceite oculto" },
   },
-  required: ["dish", "items"],
+  required: ["scale", "dish", "items"],
+  propertyOrdering: ["scale", "dish", "items", "notes"],
 };
 
-const PROMPT = `Eres un nutricionista experto. Identifica cada alimento ${"{SRC}"} y estima su peso en gramos
-usando referencias visuales (tamaño del plato, cubiertos, manos). Da valores nutricionales por 100 g
-basados en tablas estándar (BEDCA/USDA), considerando el método de cocinado y el aceite probable.
-Separa los componentes (p. ej. arroz, pollo, salsa) en elementos distintos. Si no hay comida, devuelve items vacío.
-Responde solo con el JSON pedido, en español.`;
+const PROMPT = `Eres un nutricionista deportivo experto en estimar raciones a partir de fotos. Identifica cada alimento {SRC}.
+
+Para estimar los gramos:
+1. Fija primero la escala: un plato llano típico mide 26-28 cm, uno de postre 20 cm, un bol 15-16 cm, un tenedor 19 cm, una mano adulta unos 18 cm.
+2. Estima el volumen de cada alimento (superficie que ocupa x altura del montón) y conviértelo a peso con su densidad. Fíjate en la altura: los montones suelen ser más altos de lo que parecen en una foto cenital.
+3. Ten en cuenta que los modelos de visión tienden a QUEDARSE CORTOS con las raciones. Si dudas entre dos cantidades, elige la mayor. Una ración normal de restaurante o casera en España es generosa.
+Referencias: plato lleno de pasta o arroz cocido 250-350 g; filete de pollo 150-200 g; hamburguesa de restaurante con pan 250-350 g; ración de patatas fritas 150-200 g; pizza mediana entera 500-600 g.
+
+Para las calorías:
+- Usa valores del alimento COCINADO y tal como se sirve (BEDCA/USDA), nunca en crudo ni versiones "light" salvo que se vea claramente.
+- El aceite, la mantequilla, las salsas y los aliños casi nunca se ven pero casi siempre están: añade un elemento aparte "Aceite de oliva" con los gramos probables (salteado 10-15 g, frito o rebozado 15-25 g, ensalada aliñada 10-15 g) salvo que sea claramente al vapor, hervido o a la plancha sin grasa.
+- Separa los componentes (p. ej. arroz, pollo, salsa, pan) en elementos distintos.
+- Si es comida rápida o de restaurante, usa los valores de ese tipo de producto, que son más calóricos que los caseros.
+
+Si no hay comida, devuelve items vacío. Responde solo con el JSON pedido, en español.`;
 
 export async function analyzeFood({ key, model, imageB64, text }) {
   if (!key) throw new Error("Falta la clave de la API de Gemini (Ajustes → IA).");
-  const parts = [{ text: PROMPT.replace("{SRC}", imageB64 ? "visible en la foto" : "descrito por el usuario") + (text ? `\nContexto del usuario: ${text}` : "") }];
+  const parts = [{ text: PROMPT.replace("{SRC}", imageB64 ? "visible en la foto" : "que describe el usuario (si no da cantidades, asume raciones normales tirando a generosas)") + (text ? `\nContexto del usuario: ${text}` : "") }];
   if (imageB64) parts.push({ inline_data: { mime_type: "image/jpeg", data: imageB64 } });
 
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -119,8 +133,8 @@ export async function analyzeFood({ key, model, imageB64, text }) {
   return data;
 }
 
-// Reduce la foto a ~1024 px en JPEG: menos tokens y más rápido.
-export function imageToB64(file, max = 1024) {
+// Reduce la foto a ~1280 px en JPEG: menos tokens y más rápido.
+export function imageToB64(file, max = 1280) {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => {
