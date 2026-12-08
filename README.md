@@ -11,6 +11,7 @@ Es un prototipo: una PWA sin servidor ni proceso de compilación. Se instala en 
 - **Escáner de código de barras** con la cámara. Usa `BarcodeDetector` nativo y, si el navegador no lo tiene (iPhone), ZXing.
 - **Escáner de comida con IA**: haces una foto del plato y Gemini identifica cada alimento y estima gramos, calorías y macros. Puedes revisar y ajustar antes de añadir.
 - **Describir con IA**: escribes "dos huevos fritos con una tostada" y te lo calcula.
+- **Comidas fijas diarias**: eliges un alimento, una cantidad y una comida (p. ej. café con leche en el desayuno) y se añade solo al diario cada día. Se activan con "Repetir cada día" al añadir un alimento o desde Ajustes.
 - **Crear alimentos propios**, recientes y edición o borrado con "deshacer".
 - **Objetivos automáticos** con Mifflin-St Jeor según sexo, edad, altura, peso, actividad y objetivo.
 - **Progreso**: calorías de los últimos 7 días, medias, racha y evolución del peso.

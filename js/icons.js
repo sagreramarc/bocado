@@ -22,6 +22,7 @@ const I = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>',
   flag: '<path d="M5 21V4h11.5l-2.2 4 2.2 4H5"/>',
   grid_view: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  repeat: '<path d="M17 3.5l3 3-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/>',
   history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2"/>',
   local_fire_department: '<path d="M12 2.5c1 3.5-2 5.5-2 8.5 0 1.4.8 2.5 2 2.5s2-1 2-2.4c0-.9-.3-1.6-.6-2.3 2.6 1.3 4.6 4.1 4.6 6.7a6 6 0 0 1-12 0c0-4.6 4.6-7.2 6-13z"/>',
   menu_book: '<path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 1 7.5 18H19v3H7.5M9 7.5h6M9 11h4"/>',

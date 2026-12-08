@@ -1,5 +1,5 @@
 import { FOODS, searchLocal } from "./foods.js";
-import { state, save, uid, dayKey, getDay, nutrients, totals, addEntry, MEALS, ACTIVITY, GOALS, computeGoals } from "./store.js";
+import { state, save, uid, dayKey, getDay, nutrients, totals, addEntry, addFixed, applyFixed, MEALS, ACTIVITY, GOALS, computeGoals } from "./store.js";
 import { lookupBarcode, searchOFF, analyzeFood, imageToB64, AI_MODELS } from "./api.js";
 import { startScanner } from "./scanner.js";
 import { hydrateIcons } from "./icons.js";
@@ -102,7 +102,12 @@ $("#openScan").onclick = () => { ui.meal = defaultMeal(); openBarcode(); };
 
 // ================= DIARIO =================
 function renderDiary() {
+  const added = applyFixed(ui.date);
   const day = getDay(ui.date);
+  if (added) {
+    day.entries.slice(-added).forEach((e) => ui.flash.add(e.id));
+    snack(added === 1 ? "Se ha añadido tu comida fija de hoy" : `Se han añadido tus ${added} comidas fijas de hoy`);
+  }
   const g = state.goals;
   const t = totals(day.entries);
   const left = g.kcal - t.kcal;
@@ -169,7 +174,7 @@ function renderDiary() {
           const n = nutrients(e.food, e.grams);
           return `<button class="row ${ui.flash.has(e.id) ? "flash" : ""}" data-entry="${e.id}">${thumb(e.food)}
             <div class="grow"><div class="name">${esc(e.food.name)}</div>
-            <div class="meta">${portionText(e.food, e.grams)}${e.food.brand ? " · " + esc(e.food.brand) : ""}</div></div>
+            <div class="meta">${e.fixed ? '<span class="msr fixed-ic" title="Comida fija diaria">repeat</span>' : ""}${portionText(e.food, e.grams)}${e.food.brand ? " · " + esc(e.food.brand) : ""}</div></div>
             <span class="kcal">${fmt(n.kcal)}</span></button>`;
         }).join("")}
       </section>`;
@@ -228,8 +233,9 @@ function openSheet(html) {
   return layer.firstElementChild;
 }
 
-function openAdd(meal) {
+function openAdd(meal, { fixed = false } = {}) {
   ui.meal = meal;
+  ui.fixedMode = fixed;
   let tab = "recent";
   let offCtl = null;
   const el = openSheet(`
@@ -241,6 +247,7 @@ function openAdd(meal) {
       </div>
     </div>
     <div class="sheet-body">
+      ${fixed ? `<div class="banner"><span class="msr">repeat</span><div><b>Nueva comida fija</b><br>Elige el alimento que quieres que se añada solo cada día.</div></div>` : ""}
       <div class="chips" id="mealChips">
         ${MEALS.map((m) => `<button class="chip ${m.id === meal ? "on" : ""}" data-meal="${m.id}"><span class="msr">${m.icon}</span>${m.name}</button>`).join("")}
       </div>
@@ -373,6 +380,9 @@ function openFood(food, { entry } = {}) {
       <div class="field"><label>Comida</label>
         <div class="seg" id="mealSeg">${MEALS.map((m) => `<button data-m="${m.id}" class="${m.id === meal ? "on" : ""}">${m.name}</button>`).join("")}</div>
       </div>
+      ${entry ? (entry.fixed && state.fixed.some((f) => f.id === entry.fixed) ? `<p class="small muted fixed-note"><span class="msr">repeat</span>Comida fija diaria · cámbiala en Ajustes</p>` : "")
+        : `<label class="repeat-row"><span class="msr">repeat</span><span class="grow"><b>Repetir cada día</b><span class="small muted">Se añadirá sola a tu diario todos los días</span></span>
+          <input type="checkbox" class="switch" id="rep" ${ui.fixedMode ? "checked" : ""}></label>`}
       <p class="small muted" style="margin:0">Por 100 g: ${fmt(food.kcal)} kcal · P ${r1(food.p)} · C ${r1(food.c)} · G ${r1(food.f)}</p>
     </div>
     <div class="dialog-actions">
@@ -411,6 +421,17 @@ function openFood(food, { entry } = {}) {
       entry.grams = g; entry.meal = meal; save();
       ui.flash.add(entry.id);
       snack("Cambios guardados");
+    } else if ($("#rep", el)?.checked) {
+      const f = addFixed(meal, food, g);
+      const today = dayKey();
+      // Si lo añades hoy, cuenta como la comida fija de hoy (no se duplica).
+      if (!ui.fixedMode || ui.date === today) {
+        const e = addEntry(ui.date, meal, food, g, ui.date === today ? { fixed: f.id } : {});
+        if (ui.date === today) (getDay(today).fixedDone ||= []).push(f.id);
+        ui.flash.add(e.id); save();
+      }
+      snack(`${food.name}: se añadirá cada día a ${MEALS.find((m) => m.id === meal).name}`);
+      closeLayer();
     } else {
       ui.flash.add(addEntry(ui.date, meal, food, g).id);
       snack(`Añadido a ${MEALS.find((m) => m.id === meal).name}`);
@@ -735,6 +756,42 @@ function renderProgress() {
 }
 
 // ================= AJUSTES =================
+// Editar o quitar una comida fija. Los cambios también se aplican a la de hoy.
+function openFixed(f) {
+  if (!f) return;
+  let meal = f.meal;
+  const { el, close } = openDialog(`
+    <div class="dialog-body">
+      <div style="display:flex;gap:12px;align-items:center">${thumb(f.food)}
+        <div style="min-width:0"><h2 style="margin:0">${esc(f.food.name)}</h2><div class="small muted">Comida fija diaria</div></div></div>
+      <div class="field"><label>Cantidad (g)</label><input id="fg" type="number" inputmode="decimal" min="0" step="any" value="${r1(f.grams)}"></div>
+      <div class="field"><label>Comida</label>
+        <div class="seg">${MEALS.map((m) => `<button data-m="${m.id}" class="${m.id === meal ? "on" : ""}">${m.name}</button>`).join("")}</div></div>
+      <p class="small muted" style="margin:0" id="fk"></p>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn text danger" id="del"><span class="msr">delete</span>Quitar</button><span style="flex:1"></span>
+      <button class="btn text" id="cancel">Cancelar</button><button class="btn filled" id="ok">Guardar</button>
+    </div>`);
+  const fk = () => ($("#fk", el).textContent = `${fmt(nutrients(f.food, parseFloat($("#fg", el).value) || 0).kcal)} kcal cada día`);
+  $("#fg", el).oninput = fk; fk();
+  el.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { meal = b.dataset.m; el.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  const todayEntry = () => getDay(dayKey()).entries.find((e) => e.fixed === f.id);
+  $("#cancel", el).onclick = close;
+  $("#ok", el).onclick = () => {
+    const g = parseFloat($("#fg", el).value) || 0;
+    if (!(g > 0)) return snack("Indica una cantidad");
+    f.grams = g; f.meal = meal;
+    const e = todayEntry(); if (e) { e.grams = g; e.meal = meal; }
+    save(); close(); render(); snack("Comida fija actualizada");
+  };
+  $("#del", el).onclick = () => {
+    const i = state.fixed.indexOf(f);
+    state.fixed.splice(i, 1); save(); close(); render();
+    snack("Ya no se añadirá cada día", "Deshacer", () => { state.fixed.splice(i, 0, f); save(); render(); });
+  };
+}
+
 function renderSettings() {
   const p = state.profile || { name: "", sex: "m", age: 25, height: 175, weight: 70, activity: 1.55, goal: "keep" };
   const g = state.goals;
@@ -772,6 +829,15 @@ function renderSettings() {
       </div>
       <button class="btn tonal block">Guardar objetivos</button>
     </form>
+
+    <section class="card">
+      <div class="card-title"><h2>Comidas fijas diarias</h2><span class="small muted">${state.fixed.length ? fmt(state.fixed.reduce((a, f) => a + nutrients(f.food, f.grams).kcal, 0)) + " kcal/día" : ""}</span></div>
+      <p class="small muted" style="margin-top:0">Lo que comes todos los días (el café del desayuno, el batido…) se añade solo a tu diario cada mañana.</p>
+      ${state.fixed.length ? `<div class="fixed-list">${MEALS.map((m) => state.fixed.filter((f) => f.meal === m.id).map((f) =>
+        `<button class="row" data-fixed="${f.id}">${thumb(f.food)}<div class="grow"><div class="name">${esc(f.food.name)}</div>
+          <div class="meta">${m.name} · ${portionText(f.food, f.grams)}</div></div><span class="kcal">${fmt(nutrients(f.food, f.grams).kcal)}</span></button>`).join("")).join("")}</div>` : ""}
+      <button type="button" class="btn tonal block" id="addFixed"><span class="msr">add</span>Añadir comida fija</button>
+    </section>
 
     <form id="af" class="card">
       <div class="card-title"><h2><span class="gem">IA · Gemini</span></h2><span class="small muted">${state.ai.key ? "✅ Configurada" : "Sin configurar"}</span></div>
@@ -819,6 +885,8 @@ function renderSettings() {
     if (!state.autoGoals) Object.assign(state.goals, { kcal: +$("#gk").value || 2000, p: +$("#gp").value || 0, c: +$("#gc").value || 0, f: +$("#gfat").value || 0 });
     save(); snack("Objetivos guardados");
   };
+  $("#addFixed").onclick = () => openAdd(defaultMeal(), { fixed: true });
+  view.querySelectorAll("[data-fixed]").forEach((b) => (b.onclick = () => openFixed(state.fixed.find((f) => f.id === b.dataset.fixed))));
   $("#amodel").onchange = (e) => $("#customWrap").classList.toggle("hidden", e.target.value !== "__custom");
   const readAI = () => ({ key: $("#akey").value.trim(), model: $("#amodel").value === "__custom" ? $("#acustom").value.trim() : $("#amodel").value });
   $("#af").onsubmit = (e) => { e.preventDefault(); state.ai = readAI(); save(); renderSettings(); snack("Ajustes de IA guardados"); };
@@ -867,6 +935,14 @@ new MutationObserver((muts) => {
 const splash = $("#splash");
 if (splash) setTimeout(() => splash.remove(), reduceMotion ? 0 : 2200);
 setNavIndicator();
+// Si la app se queda abierta y cambia el día, al volver salta a hoy (y añade las comidas fijas).
+let lastToday = dayKey();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || dayKey() === lastToday) return;
+  if (ui.date === lastToday) ui.date = dayKey();
+  lastToday = dayKey();
+  ui.anim = true; render();
+});
 window.addEventListener("scroll", () => $(".topbar").classList.toggle("scrolled", scrollY > 8), { passive: true });
 window.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;

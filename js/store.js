@@ -16,6 +16,7 @@ const DEFAULT = {
   custom: [],
   recent: [],
   weights: [],
+  fixed: [], // comidas fijas diarias: { id, meal, food, grams }
   ai: { key: "", model: "gemini-3.5-flash-lite" },
 };
 
@@ -65,10 +66,10 @@ export function totals(entries) {
   );
 }
 
-export function addEntry(key, meal, food, grams) {
+export function addEntry(key, meal, food, grams, extra = {}) {
   const snap = { ...food };
   delete snap.score;
-  const e = { id: uid(), meal, grams, food: snap, at: Date.now() };
+  const e = { id: uid(), meal, grams, food: snap, at: Date.now(), ...extra };
   getDay(key).entries.push(e);
   pushRecent(snap);
   save();
@@ -103,4 +104,31 @@ export function computeGoals(p) {
   const fat = Math.round((kcal * 0.27) / 9);
   const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
   return { kcal, p: prot, c: carb, f: fat, water: state.goals.water || 8, bmr: Math.round(bmr), tdee: Math.round(tdee) };
+}
+
+// ---------- Comidas fijas diarias ----------
+// Se añaden solas al diario de hoy. Cada día recuerda cuáles ya puso
+// (day.fixedDone), así que si borras una entrada hoy no vuelve a aparecer.
+export function addFixed(meal, food, grams) {
+  const snap = { ...food };
+  delete snap.score;
+  const f = { id: uid(), meal, food: snap, grams };
+  state.fixed.push(f);
+  save();
+  return f;
+}
+
+export function applyFixed(key) {
+  if (key !== dayKey() || !state.fixed.length) return 0;
+  const day = getDay(key);
+  day.fixedDone ||= [];
+  let n = 0;
+  for (const f of state.fixed) {
+    if (day.fixedDone.includes(f.id)) continue;
+    day.entries.push({ id: uid(), meal: f.meal, grams: f.grams, food: { ...f.food }, at: Date.now(), fixed: f.id });
+    day.fixedDone.push(f.id);
+    n++;
+  }
+  if (n) save();
+  return n;
 }

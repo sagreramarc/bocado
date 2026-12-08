@@ -790,3 +790,13 @@ input[type=checkbox].switch:checked::after { transform: translateX(18px); backgr
 
 /* Logo de la cabecera (manzana en el anillo de calorías) */
 img.logo { width: 38px; height: 38px; border-radius: 11px; padding: 0; background: none; display: block; object-fit: cover; box-shadow: 0 0 0 1px rgba(10,180,255,.25), 0 6px 18px rgba(10,180,255,.25); }
+
+/* ---------- Comidas fijas diarias ---------- */
+.repeat-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); cursor: pointer; }
+.repeat-row > .msr { color: var(--primary); }
+.repeat-row .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fixed-ic { width: 14px; height: 14px; font-size: 14px; color: var(--primary); vertical-align: -2px; margin-right: 4px; }
+.fixed-ic svg { width: 14px; height: 14px; }
+.fixed-note { display: flex; align-items: center; gap: 6px; margin: 0; }
+.fixed-note .msr { color: var(--primary); width: 16px; height: 16px; font-size: 16px; }
+.fixed-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
